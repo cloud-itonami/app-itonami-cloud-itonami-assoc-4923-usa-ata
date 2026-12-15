@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-assoc-4923-usa-ata
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.roadfreighttruckingrulecatalog.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-assoc-4923-usa-ata")
+  (:iri-base "https://itonami.cloud/ns/road-freight-trucking-rule-catalog#")
+
+  (class :road-freight-trucking-rule-catalog/IndustryRuleStatement
+    (:extends [:kotoba/Resource])
+    (:implements [:road-freight-trucking-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :road-freight-trucking-rule-catalog/entityId)
+    (:required [:road-freight-trucking-rule-catalog/entityId :road-freight-trucking-rule-catalog/ruleCode :road-freight-trucking-rule-catalog/ruleText :road-freight-trucking-rule-catalog/effectiveDate :road-freight-trucking-rule-catalog/isicCode :road-freight-trucking-rule-catalog/isMandatory :road-freight-trucking-rule-catalog/complianceCostEstimate])
+    (:invariant "Only the ATA governance body may create or amend IndustryRuleStatement instances; no external actor may mutate rule text after publication.")
+    (:meaning "governor"))
+
+  (class :road-freight-trucking-rule-catalog/FreightCarrierEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:road-freight-trucking-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :road-freight-trucking-rule-catalog/entityId)
+    (:required [:road-freight-trucking-rule-catalog/entityId :road-freight-trucking-rule-catalog/carrierName :road-freight-trucking-rule-catalog/dotNumber :road-freight-trucking-rule-catalog/fleetSize :road-freight-trucking-rule-catalog/registrationDate :road-freight-trucking-rule-catalog/isAtaMember])
+    (:invariant "A ComplianceObligation must reference exactly one FreightCarrierEntity and exactly one IndustryRuleStatement; orphaned obligations are rejec")
+    (:meaning "association"))
+
+  (class :road-freight-trucking-rule-catalog/ComplianceObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:road-freight-trucking-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :road-freight-trucking-rule-catalog/entityId)
+    (:required [:road-freight-trucking-rule-catalog/entityId :road-freight-trucking-rule-catalog/obligationStatus :road-freight-trucking-rule-catalog/dueDate :road-freight-trucking-rule-catalog/violationCount :road-freight-trucking-rule-catalog/lastAuditDate])
+    (:invariant "AuditLedgerEntry records are append-only; once written, no field may be modified or deleted, ensuring tamper-evident compliance history.")
+    (:meaning "ledger"))
+
+  (class :road-freight-trucking-rule-catalog/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:road-freight-trucking-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :road-freight-trucking-rule-catalog/entityId)
+    (:required [:road-freight-trucking-rule-catalog/entityId :road-freight-trucking-rule-catalog/auditType :road-freight-trucking-rule-catalog/auditResult :road-freight-trucking-rule-catalog/auditDate :road-freight-trucking-rule-catalog/auditorId :road-freight-trucking-rule-catalog/evidenceHash])
+    (:invariant "A RegulatoryTransparencyRecord cannot be marked isPublic=true unless the associated IndustryRuleStatement has effectiveDate in the past.")
+    (:meaning "governor"))
+
+  (class :road-freight-trucking-rule-catalog/PolicyStatementCategory
+    (:extends [:kotoba/Resource])
+    (:implements [:road-freight-trucking-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :road-freight-trucking-rule-catalog/entityId)
+    (:required [:road-freight-trucking-rule-catalog/entityId :road-freight-trucking-rule-catalog/categoryCode :road-freight-trucking-rule-catalog/categoryLabel :road-freight-trucking-rule-catalog/sortOrder :road-freight-trucking-rule-catalog/isActive])
+    (:invariant "Each IndustryRuleStatement must belong to at least one active PolicyStatementCategory; deactivating a category requires reclassification of")
+    (:meaning "taxonomy"))
+
+  (class :road-freight-trucking-rule-catalog/RegulatoryTransparencyRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:road-freight-trucking-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :road-freight-trucking-rule-catalog/entityId)
+    (:required [:road-freight-trucking-rule-catalog/entityId :road-freight-trucking-rule-catalog/disclosureUrl :road-freight-trucking-rule-catalog/disclosureDate :road-freight-trucking-rule-catalog/isPublic :road-freight-trucking-rule-catalog/redactionLevel])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A published transparency record documenting the public disclosure status of a rule or compliance event."))
+
+  (relation :road-freight-trucking-rule-catalog/carrierObligation
+    (:from :road-freight-trucking-rule-catalog/FreightCarrierEntity)
+    (:to :road-freight-trucking-rule-catalog/ComplianceObligation)
+    (:foreign-key :road-freight-trucking-rule-catalog/entityId))
+
+  (relation :road-freight-trucking-rule-catalog/obligationRuleStatement
+    (:from :road-freight-trucking-rule-catalog/ComplianceObligation)
+    (:to :road-freight-trucking-rule-catalog/IndustryRuleStatement)
+    (:foreign-key :road-freight-trucking-rule-catalog/entityId))
+
+  (relation :road-freight-trucking-rule-catalog/obligationAuditEntry
+    (:from :road-freight-trucking-rule-catalog/ComplianceObligation)
+    (:to :road-freight-trucking-rule-catalog/AuditLedgerEntry)
+    (:foreign-key :road-freight-trucking-rule-catalog/entityId))
+
+  (relation :road-freight-trucking-rule-catalog/ruleStatementCategory
+    (:from :road-freight-trucking-rule-catalog/IndustryRuleStatement)
+    (:to :road-freight-trucking-rule-catalog/PolicyStatementCategory)
+    (:foreign-key :road-freight-trucking-rule-catalog/entityId))
+
+  (relation :road-freight-trucking-rule-catalog/ruleStatementTransparency
+    (:from :road-freight-trucking-rule-catalog/IndustryRuleStatement)
+    (:to :road-freight-trucking-rule-catalog/RegulatoryTransparencyRecord)
+    (:foreign-key :road-freight-trucking-rule-catalog/entityId))
+
+  (action :road-freight-trucking-rule-catalog/register-carrier-entity
+    (:target :road-freight-trucking-rule-catalog/FreightCarrierEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new US road-freight carrier into the ATA compliance catalog with DOT number and fleet details."))
+
+  (action :road-freight-trucking-rule-catalog/create-compliance-obligation
+    (:target :road-freight-trucking-rule-catalog/ComplianceObligation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new compliance obligation linking a carrier to a specific ATA industry rule statement."))
+
+  (action :road-freight-trucking-rule-catalog/record-audit-ledger-entry
+    (:target :road-freight-trucking-rule-catalog/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable audit entry to the compliance ledger for a carrier obligation."))
+
+  (action :road-freight-trucking-rule-catalog/publish-transparency-record
+    (:target :road-freight-trucking-rule-catalog/RegulatoryTransparencyRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Publishes a regulatory transparency disclosure record for an industry rule statement."))
+
+  (action :road-freight-trucking-rule-catalog/classify-rule-statement
+    (:target :road-freight-trucking-rule-catalog/IndustryRuleStatement)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assigns a policy statement category to an industry rule statement for taxonomic organization."))
+
+)
